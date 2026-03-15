@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fútbol Español · LaLiga</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@300;400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06090f;
+    --surface: #0c1220;
+    --primera: #c8102e;
+    --segunda: #ff6b00;
+    --text: #f0f4ff;
+    --muted: #4a5a78;
+    --dim: #1a2440;
+    --glow1: rgba(200,16,46,0.35);
+    --glow2: rgba(255,107,0,0.35);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ── FONDO ANIMADO ── */
+  .bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .bg-layer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 50%, rgba(200,16,46,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 80% 50%, rgba(255,107,0,0.07) 0%, transparent 70%);
+  }
+
+  /* Líneas de campo de fútbol decorativas */
+  .field-lines {
+    position: absolute;
+    inset: 0;
+    opacity: 0.03;
+    background-image:
+      linear-gradient(90deg, #fff 1px, transparent 1px),
+      linear-gradient(0deg, #fff 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 60px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .brand-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--primera);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    box-shadow: 0 0 24px rgba(200,16,46,0.5);
+  }
+
+  .brand-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 34px;
+    letter-spacing: 5px;
+    line-height: 1;
+  }
+
+  .brand-sub {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-weight: 300;
+  }
+
+  .header-right {
+    text-align: right;
+  }
+
+  #clock {
+    font-family: 'DM Mono', monospace;
+    font-size: 32px;
+    color: var(--text);
+    letter-spacing: 2px;
+  }
+
+  #date-label {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  /* ── MAIN ── */
+  main {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 20px 60px 40px;
+  }
+
+  .instruction {
+    font-size: 15px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .key-hint {
+    background: var(--dim);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* ── CARDS ── */
+  .cards {
+    display: flex;
+    gap: 36px;
+    align-items: center;
+  }
+
+  .card {
+    width: 420px;
+    height: 260px;
+    border-radius: 20px;
+    border: 2px solid rgba(255,255,255,0.07);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    outline: none;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .card-primera::before {
+    background: radial-gradient(ellipse at center, rgba(200,16,46,0.18) 0%, transparent 70%);
+  }
+
+  .card-segunda::before {
+    background: radial-gradient(ellipse at center, rgba(255,107,0,0.18) 0%, transparent 70%);
+  }
+
+  /* Estado FOCUSED (mando/teclado) */
+  .card.focused {
+    transform: scale(1.05);
+    border-color: rgba(255,255,255,0.3);
+  }
+
+  .card.focused::before { opacity: 1; }
+
+  .card-primera.focused {
+    border-color: var(--primera);
+    box-shadow: 0 0 50px var(--glow1), 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .card-segunda.focused {
+    border-color: var(--segunda);
+    box-shadow: 0 0 50px var(--glow2), 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  /* Barra de color superior */
+  .card-stripe {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .card-primera .card-stripe { background: var(--primera); }
+  .card-segunda .card-stripe { background: var(--segunda); }
+
+  .card-badge {
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .card-primera.focused .card-badge { color: rgba(200,16,46,0.9); }
+  .card-segunda.focused  .card-badge { color: rgba(255,107,0,0.9); }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 46px;
+    letter-spacing: 4px;
+    line-height: 1;
+    text-align: center;
+  }
+
+  .card-sub {
+    font-size: 15px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    font-weight: 300;
+  }
+
+  .card-arrow {
+    position: absolute;
+    bottom: 18px;
+    right: 22px;
+    font-size: 22px;
+    opacity: 0;
+    transform: translateX(-6px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+
+  .card.focused .card-arrow {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  /* Separador central */
+  .divider {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  .divider-line {
+    width: 1px;
+    height: 60px;
+    background: linear-gradient(to bottom, transparent, var(--dim), transparent);
+  }
+
+  .divider-vs {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    color: var(--dim);
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    padding: 18px 60px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .nav-hint {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .nav-key {
+    background: var(--dim);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: rgba(255,255,255,0.5);
+  }
+
+  /* ── OVERLAY DE APERTURA ── */
+  .open-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .open-overlay.show {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .open-spinner {
+    width: 48px;
+    height: 48px;
+    border: 3px solid var(--dim);
+    border-top-color: var(--primera);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  .open-overlay.segunda .open-spinner { border-top-color: var(--segunda); }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .open-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    color: var(--muted);
+  }
+
+  /* ── ANIMACIÓN ENTRADA ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  header  { animation: fadeUp 0.5s ease both; }
+  .cards  { animation: fadeUp 0.5s 0.15s ease both; }
+  .instruction { animation: fadeUp 0.5s 0.1s ease both; }
+  footer  { animation: fadeUp 0.5s 0.25s ease both; }
+</style>
+</head>
+<body>
+
+<div class="bg-layer">
+  <div class="field-lines"></div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-icon">⚽</div>
+    <div>
+      <div class="brand-text">Fútbol España</div>
+      <div class="brand-sub">Marcadores · Clasificación · En Directo</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="clock">--:--:--</div>
+    <div id="date-label">--</div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main>
+  <div class="instruction">
+    <span class="key-hint">◀ ▶</span>
+    <span>Selecciona una liga</span>
+    <span class="key-hint">OK / Enter</span>
+    <span>para abrir</span>
+  </div>
+
+  <div class="cards">
+
+    <!-- PRIMERA DIVISIÓN -->
+    <div class="card card-primera focused" id="card-primera" tabindex="0" data-index="0">
+      <div class="card-stripe"></div>
+      <div class="card-badge">Primera División</div>
+      <div class="card-title">LaLiga<br>EA Sports</div>
+      <div class="card-sub">Tabla en directo · Clasificación</div>
+      <div class="card-arrow">→</div>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-vs">VS</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <!-- SEGUNDA DIVISIÓN -->
+    <div class="card card-segunda" id="card-segunda" tabindex="0" data-index="1">
+      <div class="card-stripe"></div>
+      <div class="card-badge">Segunda División</div>
+      <div class="card-title">LaLiga<br>Hypermotion</div>
+      <div class="card-sub">Tabla en directo · Clasificación</div>
+      <div class="card-arrow">→</div>
+    </div>
+
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="nav-hint">
+    <span class="nav-key">◀ ▶</span>
+    <span>Navegar</span>
+  </div>
+  <div class="nav-hint">
+    <span class="nav-key">OK · Enter</span>
+    <span>Abrir en navegador</span>
+  </div>
+  <div class="nav-hint">
+    <span class="nav-key">Atrás</span>
+    <span>Salir</span>
+  </div>
+</footer>
+
+<!-- OVERLAY CARGANDO -->
+<div class="open-overlay" id="overlay">
+  <div class="open-spinner"></div>
+  <div class="open-text">Abriendo Flashscore...</div>
+</div>
+
+<script>
+  // ── URLs de Flashscore ──────────────────────────────────────────────
+  // Si la URL cambia de temporada, solo hay que actualizar aquí
+  const URLS = {
+    primera: "https://www.flashscore.es/futbol/espana/laliga-ea-sports/#/vcm2MhGk/tabla-en-directo/",
+    segunda: "https://www.flashscore.es/futbol/espana/segunda-division/#/6SmrScPG/tabla-en-directo/"
+  };
+
+  const cards = [
+    document.getElementById('card-primera'),
+    document.getElementById('card-segunda')
+  ];
+
+  let focused = 0;
+
+  function setFocus(idx) {
+    cards.forEach((c, i) => c.classList.toggle('focused', i === idx));
+    focused = idx;
+  }
+
+  function openLeague(idx) {
+    const key = idx === 0 ? 'primera' : 'segunda';
+    const overlay = document.getElementById('overlay');
+    overlay.className = 'open-overlay show' + (idx === 1 ? ' segunda' : '');
+    setTimeout(() => {
+      window.open(URLS[key], '_blank');
+      setTimeout(() => { overlay.classList.remove('show'); }, 800);
+    }, 600);
+  }
+
+  // ── Navegación teclado / mando ──────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    switch(e.keyCode) {
+      case 37: // ◀ Izquierda
+      case 21: // DPAD_LEFT Android
+        e.preventDefault();
+        setFocus(0);
+        break;
+
+      case 39: // ▶ Derecha
+      case 22: // DPAD_RIGHT Android
+        e.preventDefault();
+        setFocus(1);
+        break;
+
+      case 13:  // Enter / OK
+      case 32:  // Space
+      case 23:  // DPAD_CENTER Android
+        e.preventDefault();
+        openLeague(focused);
+        break;
+
+      case 27:  // Escape / Back
+      case 4:   // KEYCODE_BACK Android
+        e.preventDefault();
+        if (window.history.length > 1) window.history.back();
+        break;
+    }
+  });
+
+  // ── Click / tap ─────────────────────────────────────────────────────
+  cards.forEach((card, idx) => {
+    card.addEventListener('click', () => openLeague(idx));
+    card.addEventListener('mouseenter', () => setFocus(idx));
+  });
+
+  // ── Reloj ───────────────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+
+    const dias = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+    const meses = ['Enero','Febrero','Marzo','Abril','Mayo','Junio',
+                   'Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+    document.getElementById('date-label').textContent =
+      `${dias[now.getDay()]} ${now.getDate()} de ${meses[now.getMonth()]}`;
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+</script>
+</body>
+</html>
